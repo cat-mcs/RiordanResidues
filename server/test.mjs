@@ -108,5 +108,23 @@ check("without the signature there's no file", res.status === 404);
 res = await files(new Request(`https://shop.example/api/print-file?session=cs_unpaid&sig=${sign("cs_unpaid", "print-secret")}`));
 check("an unpaid checkout has no file", res.status === 404);
 
+
+// link previews: a shared link's poster drawn on the server, and the page pointed at it
+import { previewHandler } from "./handlers.mjs";
+import { loadImage } from "@napi-rs/canvas";
+import { readFileSync } from "node:fs";
+const preview = previewHandler();
+res = await preview(new Request("https://shop.example/api/preview?p=catalan&l=mandala&r=81&s=6&m=3&c=paper&n=Hello"));
+const shot = await loadImage(Buffer.from(await res.arrayBuffer()));
+check("a shared link's preview is its poster, a 1200 × 630 JPEG", res.status === 200 && res.headers.get("content-type") === "image/jpeg" && shot.width === 1200 && shot.height === 630);
+res = await preview(new Request("https://shop.example/api/preview?l=nonsense"));
+check("a broken link's preview is the site's own", res.status === 302 && res.headers.get("location") === "https://shop.example/preview.jpg");
+const edge = (await import(`data:text/javascript,${encodeURIComponent(readFileSync(new URL("../netlify/edge-functions/share-preview.js", import.meta.url), "utf8"))}`)).default;
+const next = async () => new Response('<meta property="og:url" content="https://shop.example/">\n<meta property="og:image" content="https://shop.example/preview.jpg">');
+const shared = await (await edge(new Request("https://shop.example/?p=catalan&l=mandala&m=3"), { next })).text();
+check("a shared link's page points its preview at that poster", shared.includes('og:image" content="https://shop.example/api/preview?p=catalan&amp;l=mandala&amp;m=3"')
+  && shared.includes('og:url" content="https://shop.example/?p=catalan&amp;l=mandala&amp;m=3"'), shared);
+check("other pages pass straight through", (await edge(new Request("https://shop.example/"), { next })) === undefined);
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -563,9 +563,51 @@ function readSaved(name) {
 }
 function writeSaved(name, value) { try { localStorage.setItem(`rr-${name}-v4`, JSON.stringify(value)); } catch (e) {} }
 
+/* ===================== shared links ===================== */
+// A saved or shared poster, field by field: a design that doesn't fit (or words that aren't words) gets the default.
+function cleanPoster(o) {
+  const design = o && cleanDesign(o.design);
+  if (!design) return null;
+  const p = { design, title: "", subtitle: "", edited: {}, showTitle: true, showSub: true, showMaths: true };
+  for (const [k, max] of [["title", 40], ["subtitle", 60]]) if (typeof o[k] === "string") p[k] = o[k].slice(0, max);
+  if (o.edited && typeof o.edited === "object") p.edited = { title: o.edited.title === true, subtitle: o.edited.subtitle === true };
+  for (const k of ["showTitle", "showSub", "showMaths"]) if (typeof o[k] === "boolean") p[k] = o[k];
+  return p;
+}
+// Share puts the poster in the link: the pattern and palette by name when they're the site's own, otherwise written
+// out; the name and description only if edited; h, the hidden lines (n name, d description, m maths). For example
+// ?p=catalan&l=mandala&r=81&s=6&m=3&c=paper. A link opens its poster here, which is saved, as the address loses its
+// query once the page is open (app.js); the server reads links too, to draw their previews (server/render.mjs).
+// What a link holds is checked like a saved poster (cleanPoster).
+const sameColours = (a, b) => [a.kind, a.bg, a.text || "", ...a.colors].join().toLowerCase() === [b.kind, b.bg, b.text || "", ...b.colors].join().toLowerCase();
+function toLink({ design: d, title, subtitle, edited, showTitle, showSub, showMaths }) {
+  const q = new URLSearchParams(), pre = presetById(d.preset), pal = PALETTES.find((x) => x.id === d.palette.id), c = d.palette;
+  if (pre && pre.g === d.g && d.bell === !pre.f && (d.bell || pre.f === d.f)) q.set("p", pre.id);
+  else { q.set("g", d.g); if (!d.bell) q.set("f", d.f); }
+  for (const [k, v] of [["l", d.layout], ["r", d.rows], ["s", d.sectors], ["m", d.m]]) q.set(k, v);
+  q.set("c", pal && sameColours(pal, c) ? pal.id : [c.kind, c.bg, c.text || "", ...c.colors].join(".").replace(/#/g, ""));
+  if (edited.title) q.set("n", title);
+  if (edited.subtitle) q.set("d", subtitle);
+  const hide = (showTitle ? "" : "n") + (showSub ? "" : "d") + (showMaths ? "" : "m");
+  if (hide) q.set("h", hide);
+  return q.toString();
+}
+function fromLink(q) {
+  if (!q.has("l")) return null;
+  const pre = presetById(q.get("p")), c = q.get("c") || "", pal = PALETTES.find((x) => x.id === c), h = q.get("h") || "";
+  const [kind, bg, text, ...colors] = c.split(".").map((v, i) => (i ? `#${v}` : v));
+  return {
+    design: { preset: pre ? pre.id : "custom", ...(pre ? presetFormula(pre) : { g: q.get("g"), f: q.get("f") || "", bell: !q.has("f") }),
+              layout: q.get("l"), rows: +q.get("r"), sectors: +q.get("s"), m: +q.get("m"), palette: pal ? { ...pal } : { kind, bg, text, colors } },
+    title: q.get("n") || "", subtitle: q.get("d") || "", edited: { title: q.has("n"), subtitle: q.has("d") },
+    showTitle: !h.includes("n"), showSub: !h.includes("d"), showMaths: !h.includes("m"),
+  };
+}
+
 /* ===================== words on a poster ===================== */
 const familyFor = (d) => (presetById(d.preset) || { family: "Riordan array" }).family;
 const defaultTitle = (d) => `${(presetById(d.preset) || { name: "Riordan" }).name} ${LAYOUT_NOUN[d.layout] || "Pattern"}`;   // e.g. Catalan Mandala
+const autoWords = (d) => ({ title: defaultTitle(d), subtitle: `${familyFor(d)} · mod ${d.m}` });       // a poster's words until edited
 // the pair (g, f) as a poster prints it: √, ½, ², −, ·, and C(z) for C
 function prettyExpr(s) {
   return String(s).trim()

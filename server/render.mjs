@@ -15,8 +15,8 @@ for (const f of ["Figtree-Light", "Figtree-Regular", "Figtree-SemiBold", "IBMPle
 const browser = { document: { createElement: () => createCanvas(1, 1) }, requestAnimationFrame: (f) => setImmediate(() => f(performance.now())),
                   getComputedStyle: () => ({ zoom: "1" }), window: {}, localStorage: null, ImageData };
 export const engine = new Function(...Object.keys(browser), `${readFileSync(here("js/engine.js"), "utf8")}
-  return { SHOP, cleanDesign, seriesFor, renderMotif, drawPoster, posterSpec, motifSide };`)(...Object.values(browser));
-const { SHOP, renderMotif, drawPoster, posterSpec, motifSide } = engine;
+  return { SHOP, cleanDesign, seriesFor, renderMotif, drawPoster, posterSpec, motifSide, cleanPoster, fromLink, autoWords };`)(...Object.values(browser));
+const { SHOP, renderMotif, drawPoster, posterSpec, motifSide, autoWords } = engine;
 
 const px = (mm) => Math.round(mm / 25.4 * SHOP.dpi);
 export const printSize = { width: px(SHOP.widthMm), height: px(SHOP.heightMm), bleed: px(SHOP.bleedMm) };
@@ -33,4 +33,18 @@ export async function renderPrint({ design, title, subtitle, maths }) {
   drawPoster(ctx, W, H, posterSpec(design, title, subtitle, maths), await renderMotif(design, motifSide(W)));
   const png = await canvas.encode("png");
   return png.length <= 4e6 ? { type: "image/png", bytes: png } : { type: "image/jpeg", bytes: await canvas.encode("jpeg", 97) };
+}
+
+// A shared poster's link preview (og:image): the poster on the site's background, 1200 × 630, as a JPEG. Its words
+// are the poster page's: edited ones from the link, otherwise the design's own.
+export async function renderPreview(p) {
+  const canvas = createCanvas(1200, 630), ctx = canvas.getContext("2d"), H = 570, W = Math.round(H * SHOP.widthMm / SHOP.heightMm);
+  const auto = autoWords(p.design), word = (k) => (p.edited[k] && p[k]) || auto[k];
+  ctx.fillStyle = "#FBFAF8"; ctx.fillRect(0, 0, 1200, 630);                       // the site's --bg
+  ctx.translate(Math.round((1200 - W) / 2), 30);
+  ctx.save(); ctx.shadowColor = "rgba(18, 32, 52, .22)"; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = p.design.palette.bg; ctx.fillRect(0, 0, W, H); ctx.restore();
+  drawPoster(ctx, W, H, posterSpec(p.design, p.showTitle ? word("title") : "", p.showSub ? word("subtitle") : "", p.showMaths),
+             await renderMotif(p.design, motifSide(W)));
+  return canvas.encode("jpeg", 90);
 }

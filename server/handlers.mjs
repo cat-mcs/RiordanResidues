@@ -2,7 +2,7 @@
 // are passed in, so they can be tested without either account (see test.mjs); netlify/functions wires the real ones.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readOrder, unpackOrder, checkoutParams, supportParams, gelatoOrder, placeGelatoOrder } from "./order.mjs";
-import { renderPrint } from "./render.mjs";
+import { renderPrint, renderPreview, engine } from "./render.mjs";
 
 const reply = (body, status = 200, type = "text/plain") => new Response(body, { status, headers: { "Content-Type": type } });
 const json = (value, status = 200) => reply(JSON.stringify(value), status, "application/json");
@@ -59,6 +59,17 @@ export function printFileHandler({ stripe, env }) {
     if (session.payment_status !== "paid") return reply("Not found.", 404);
     const file = await renderPrint(unpackOrder(session.metadata));
     return new Response(file.bytes, { headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=31536000, immutable" } });
+  };
+}
+// GET /api/preview?… (a shared link's query) → that poster's link preview, or the site's own if it can't be drawn
+export function previewHandler() {
+  return async (req) => {
+    const url = new URL(req.url), poster = engine.cleanPoster(engine.fromLink(url.searchParams));
+    try {
+      if (!poster) throw new Error("Not a poster.");
+      return new Response(await renderPreview(poster), { headers: { "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=31536000, immutable", "Netlify-CDN-Cache-Control": "public, durable, max-age=31536000, immutable" } });
+    } catch (e) { return Response.redirect(`${url.origin}/preview.jpg`, 302); }
   };
 }
 export { sign };

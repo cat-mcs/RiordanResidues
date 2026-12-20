@@ -1,5 +1,5 @@
 /* Poster: a design on the page with its name, description and maths, then Buy, which goes to a Stripe checkout for
-   the one poster on sale (SHOP in engine.js). The design itself is chosen in Design; this page only sets the words.
+   the one poster on sale (SHOP in engine.js), and Share, a link to it. The design itself is chosen in Design; this page only sets the words.
    Exposes window.Poster. */
 (() => {
 "use strict";
@@ -9,16 +9,24 @@ const price = new Intl.NumberFormat("en-IE", { style: "currency", currency: SHOP
 const FALLBACK = { preset: "catalan", g: "(1-sqrt(1-4z))/(2z)", f: "", bell: true, layout: "mandala", rows: 64, sectors: 6, m: 2, palette: { ...paletteById("paper") } };
 
 /* ---------- state ---------- */
-// The saved poster, field by field: a design that doesn't fit (or words that aren't words) gets the default.
-let ps = { design: FALLBACK, title: "", subtitle: "", edited: {}, showTitle: true, showSub: true, showMaths: true };
-const saved = readSaved("poster"), savedDesign = saved && cleanDesign(saved.design);
-if (savedDesign) {
-  ps.design = savedDesign;
-  for (const [k, max] of [["title", 40], ["subtitle", 60]]) if (typeof saved[k] === "string") ps[k] = saved[k].slice(0, max);
-  if (saved.edited && typeof saved.edited === "object") ps.edited = { title: saved.edited.title === true, subtitle: saved.edited.subtitle === true };
-  for (const k of ["showTitle", "showSub", "showMaths"]) if (typeof saved[k] === "boolean") ps[k] = saved[k];
+// A saved or shared poster, field by field: a design that doesn't fit (or words that aren't words) gets the default.
+function cleanPoster(o) {
+  const design = o && cleanDesign(o.design);
+  if (!design) return null;
+  const p = { design, title: "", subtitle: "", edited: {}, showTitle: true, showSub: true, showMaths: true };
+  for (const [k, max] of [["title", 40], ["subtitle", 60]]) if (typeof o[k] === "string") p[k] = o[k].slice(0, max);
+  if (o.edited && typeof o.edited === "object") p.edited = { title: o.edited.title === true, subtitle: o.edited.subtitle === true };
+  for (const k of ["showTitle", "showSub", "showMaths"]) if (typeof o[k] === "boolean") p[k] = o[k];
+  return p;
 }
+// Share puts the whole poster in the link as ?p= (JSON in base64url). A link opens its poster here, which is saved,
+// as the address loses ?p= once the page is open (app.js).
+const toLink = (p) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(p)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromLink = (s) => { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch (e) { return null; } };
+const linked = cleanPoster(fromLink(new URLSearchParams(location.search).get("p")));
+let ps = linked || cleanPoster(readSaved("poster")) || { design: FALLBACK, title: "", subtitle: "", edited: {}, showTitle: true, showSub: true, showMaths: true };
 const save = () => writeSaved("poster", ps);
+if (linked) save();
 let active = false, fellBack = false;
 // a note under Buy: thanks after an order, or why checkout didn't open. Any change to the poster clears it.
 let note = new URLSearchParams(location.search).get("order") === "thanks"
@@ -113,6 +121,17 @@ $("pBuy").addEventListener("click", async () => {
     note = { title: "Checkout isn't open", text: e instanceof TypeError ? "It isn't available on this copy of the site." : e.message, err: true };
     buy.disabled = false; syncControls();
   }
+});
+
+// Share: a link to this poster, through the share sheet on phones, otherwise copied
+$("pShare").addEventListener("click", async () => {
+  const url = `${location.origin}${location.pathname}?p=${toLink(ps)}#poster`;
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ title: ps.title, url });
+    await navigator.clipboard.writeText(url);
+    $("pShareLabel").textContent = "Link copied";
+    setTimeout(() => { $("pShareLabel").textContent = "Share"; }, 2000);
+  } catch (e) {}                                       // the share sheet was closed, or there's no clipboard here
 });
 
 /* ---------- the page ---------- */

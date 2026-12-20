@@ -123,6 +123,8 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
 .btn.primary:hover svg { transform: translateX(2px); }
 .btn.accent { background: var(--orange); color: var(--navy); }
 .btn.accent:hover { background: #FF9A3C; }
+.btn.quiet { background: var(--surface); border-color: var(--line); color: var(--fg); }
+.btn.quiet:hover { border-color: var(--muted); }
 .btn.wide { width: 100%; padding-block: 14px; font-size: 15px; }
 .btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
 .tbtn { width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); cursor: pointer; transition: border-color .2s, transform .2s var(--ease); }

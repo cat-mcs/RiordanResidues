@@ -1,7 +1,7 @@
-# The static site is index.html, css and js (copied to dist when deployed, with index.html's {{NAME}}s filled in from
+# The static site is index.html, preview.jpg (for link previews), css and js (copied to dist when deployed, with index.html's {{NAME}}s filled in from
 # the environment variables of that name); netlify/functions are the shop's server.
 [build]
-  command = '''mkdir -p dist && cp -R index.html css js dist/ && perl -pi -e 's#\{\{(\w+)\}\}#$ENV{$1} // die "$1 is not set\n"#ge' dist/index.html'''
+  command = '''mkdir -p dist && cp -R index.html preview.jpg css js dist/ && perl -pi -e 's#\{\{(\w+)\}\}#$ENV{$1} // die "$1 is not set\n"#ge' dist/index.html'''
   publish = "dist"
 
 [functions]

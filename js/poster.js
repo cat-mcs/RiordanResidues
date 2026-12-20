@@ -19,11 +19,35 @@ function cleanPoster(o) {
   for (const k of ["showTitle", "showSub", "showMaths"]) if (typeof o[k] === "boolean") p[k] = o[k];
   return p;
 }
-// Share puts the whole poster in the link as ?p= (JSON in base64url). A link opens its poster here, which is saved,
-// as the address loses ?p= once the page is open (app.js).
-const toLink = (p) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(p)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const fromLink = (s) => { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch (e) { return null; } };
-const linked = cleanPoster(fromLink(new URLSearchParams(location.search).get("p")));
+// Share puts the poster in the link: the pattern and palette by name when they're the site's own, otherwise written
+// out; the name and description only if edited; h, the hidden lines (n name, d description, m maths). For example
+// ?p=catalan&l=mandala&r=81&s=6&m=3&c=paper. A link opens its poster here, which is saved, as the address loses its
+// query once the page is open (app.js). What a link holds is checked like a saved poster (cleanPoster).
+const sameColours = (a, b) => [a.kind, a.bg, a.text || "", ...a.colors].join().toLowerCase() === [b.kind, b.bg, b.text || "", ...b.colors].join().toLowerCase();
+function toLink({ design: d, title, subtitle, edited, showTitle, showSub, showMaths }) {
+  const q = new URLSearchParams(), pre = presetById(d.preset), pal = PALETTES.find((x) => x.id === d.palette.id), c = d.palette;
+  if (pre && pre.g === d.g && d.bell === !pre.f && (d.bell || pre.f === d.f)) q.set("p", pre.id);
+  else { q.set("g", d.g); if (!d.bell) q.set("f", d.f); }
+  for (const [k, v] of [["l", d.layout], ["r", d.rows], ["s", d.sectors], ["m", d.m]]) q.set(k, v);
+  q.set("c", pal && sameColours(pal, c) ? pal.id : [c.kind, c.bg, c.text || "", ...c.colors].join(".").replace(/#/g, ""));
+  if (edited.title) q.set("n", title);
+  if (edited.subtitle) q.set("d", subtitle);
+  const hide = (showTitle ? "" : "n") + (showSub ? "" : "d") + (showMaths ? "" : "m");
+  if (hide) q.set("h", hide);
+  return q.toString();
+}
+function fromLink(q) {
+  if (!q.has("l")) return null;
+  const pre = presetById(q.get("p")), c = q.get("c") || "", pal = PALETTES.find((x) => x.id === c), h = q.get("h") || "";
+  const [kind, bg, text, ...colors] = c.split(".").map((v, i) => (i ? `#${v}` : v));
+  return {
+    design: { preset: pre ? pre.id : "custom", ...(pre ? presetFormula(pre) : { g: q.get("g"), f: q.get("f") || "", bell: !q.has("f") }),
+              layout: q.get("l"), rows: +q.get("r"), sectors: +q.get("s"), m: +q.get("m"), palette: pal ? { ...pal } : { kind, bg, text, colors } },
+    title: q.get("n") || "", subtitle: q.get("d") || "", edited: { title: q.has("n"), subtitle: q.has("d") },
+    showTitle: !h.includes("n"), showSub: !h.includes("d"), showMaths: !h.includes("m"),
+  };
+}
+const linked = cleanPoster(fromLink(new URLSearchParams(location.search)));
 let ps = linked || cleanPoster(readSaved("poster")) || { design: FALLBACK, title: "", subtitle: "", edited: {}, showTitle: true, showSub: true, showMaths: true };
 const save = () => writeSaved("poster", ps);
 if (linked) save();
@@ -125,7 +149,7 @@ $("pBuy").addEventListener("click", async () => {
 
 // Share: a link to this poster, through the share sheet on phones, otherwise copied
 $("pShare").addEventListener("click", async () => {
-  const url = `${location.origin}${location.pathname}?p=${toLink(ps)}#poster`;
+  const url = `${location.origin}${location.pathname}?${toLink(ps)}#poster`;
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ title: ps.title, url });
     await navigator.clipboard.writeText(url);

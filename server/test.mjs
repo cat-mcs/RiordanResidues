@@ -84,16 +84,9 @@ check("other notifications are ignored", res.status === 200 && gelatoCalls.lengt
 check("newer Stripe versions' address field works too", gelatoOrder({ ...session, shipping_details: undefined, collected_information: { shipping_details: session.shipping_details } }, "u", { productUid: "p" }).shippingAddress.city === "Dublin");
 check("GELATO_ORDER_TYPE=order places real orders", gelatoOrder(session, "u", { productUid: "p", draft: false }).orderType === "order");
 
-// a gift towards the research: a checkout with no delivery, and the webhook leaves Gelato alone
-import { supportHandler } from "./handlers.mjs";
-let gift = null;
-const support = supportHandler({ stripe: { checkout: { sessions: { create: async (p) => { gift = p; return { url: "https://checkout.stripe.com/c/pay/cs_gift" }; } } } }, site: "https://shop.example", owner: "Ada Lovelace" });
-res = await support(new Request("https://shop.example/api/support", { method: "POST", body: "{}" }));
-check("a coffee opens a checkout at the shop's coffee price with nothing to deliver", res.status === 200 && gift.line_items[0].price_data.unit_amount === engine.SHOP.coffee * 100 && !gift.shipping_address_collection && gift.metadata.kind === "support");
-check("a coffee is named after the owner", gift.line_items[0].price_data.product_data.name === "A coffee for Ada");
-check("a coffee comes back to About with thanks", gift.success_url === "https://shop.example/?support=thanks#about");
+// a paid checkout with no poster in it: the webhook leaves Gelato alone
 res = await deliver({ id: "evt_3", type: "checkout.session.completed", data: { object: { ...session, id: "cs_gift", payment_intent: "pi_2", metadata: { kind: "support" }, shipping_details: null } } });
-check("a paid gift places no Gelato order", res.status === 200 && gelatoCalls.length === 1);
+check("a paid checkout with no poster places no Gelato order", res.status === 200 && gelatoCalls.length === 1);
 
 // Gelato fetches the print file
 const files = printFileHandler({ stripe: fakeStripe2, env });

@@ -1,4 +1,4 @@
-/* Shop: ten curated posters, drawn live, five on light and five on dark backgrounds. Opening one starts a poster from
+/* Gallery (the home page): ten curated posters, drawn live, five on light and five on dark backgrounds. Opening one starts a poster from
    it. Exposes window.Shop. */
 (() => {
 "use strict";

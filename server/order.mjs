@@ -52,19 +52,6 @@ export function checkoutParams(order, site) {
   };
 }
 
-// A Stripe Checkout Session for a coffee (SHOP.coffee) towards the research: nothing to deliver
-export function supportParams(site, owner = "") {
-  const amount = SHOP.coffee;
-  return {
-    mode: "payment", submit_type: "donate",
-    line_items: [{ quantity: 1, price_data: { currency: SHOP.currency.toLowerCase(), unit_amount: amount * 100,
-      product_data: { name: owner ? `A coffee for ${owner.split(" ")[0]}` : "A coffee", description: "Towards a PhD on Riordan arrays. Thank you!" } } }],
-    metadata: { kind: "support" },
-    success_url: `${site}/?support=thanks#about`,
-    cancel_url: `${site}/#about`,
-  };
-}
-
 // The Gelato order for a paid Checkout Session. draft: it waits in Gelato's dashboard for approval before printing.
 export function gelatoOrder(session, fileUrl, { productUid, draft = true }) {
   const ship = session.shipping_details || (session.collected_information || {}).shipping_details;

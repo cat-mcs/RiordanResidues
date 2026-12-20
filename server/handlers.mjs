@@ -1,7 +1,7 @@
 // The shop's three server functions, as plain request → response handlers. Stripe, Gelato's fetch and the settings
 // are passed in, so they can be tested without either account (see test.mjs); netlify/functions wires the real ones.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readOrder, unpackOrder, checkoutParams, supportParams, gelatoOrder, placeGelatoOrder } from "./order.mjs";
+import { readOrder, unpackOrder, checkoutParams, gelatoOrder, placeGelatoOrder } from "./order.mjs";
 import { renderPrint, renderPreview, engine } from "./render.mjs";
 
 const reply = (body, status = 200, type = "text/plain") => new Response(body, { status, headers: { "Content-Type": type } });
@@ -21,14 +21,6 @@ export function checkoutHandler({ stripe, site }) {
   };
 }
 
-// POST /api/support → { url } of a Stripe Checkout page for a coffee (no delivery)
-export function supportHandler({ stripe, site, owner }) {
-  return async (req) => {
-    if (req.method !== "POST") return reply("Use POST.", 405);
-    return json({ url: (await stripe.checkout.sessions.create(supportParams(site || new URL(req.url).origin, owner))).url });
-  };
-}
-
 // POST /api/stripe-webhook (from Stripe): a paid checkout becomes a Gelato order, once. The Gelato order's id is
 // written on the payment, so a repeated notification doesn't order the poster twice.
 export function webhookHandler({ stripe, env, fetchImpl }) {
@@ -39,7 +31,7 @@ export function webhookHandler({ stripe, env, fetchImpl }) {
     if (event.type !== "checkout.session.completed") return reply("Ignored.");
     const session = event.data.object;
     if (session.payment_status !== "paid") return reply("Not paid yet.");
-    if (!session.metadata || !session.metadata.shape) return reply("Thanks: nothing to print.");   // a gift, not a poster
+    if (!session.metadata || !session.metadata.shape) return reply("Nothing to print.");          // no poster in this checkout
     const payment = await stripe.paymentIntents.retrieve(session.payment_intent);
     if (payment.metadata && payment.metadata.gelato_order) return reply("Already ordered.");
     const fileUrl = `${env.SITE}/api/print-file?session=${session.id}&sig=${sign(session.id, env.PRINT_FILE_SECRET)}`;

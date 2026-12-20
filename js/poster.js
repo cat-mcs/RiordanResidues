@@ -31,7 +31,7 @@ function syncControls() {
   $("pShowTitle").checked = ps.showTitle; $("pTitle").disabled = !ps.showTitle;   // a hidden line keeps its words, greyed
   $("pShowSub").checked = ps.showSub; $("pSub").disabled = !ps.showSub;
   $("pResetWords").hidden = !(ps.edited.title || ps.edited.subtitle);
-  $("pBuyLabel").textContent = `Buy · ${price}`;
+  $("pBuyLabel").textContent = `Order a print · ${price}`;
   $("pOrder").hidden = !note;
   if (note) { $("pOrderTitle").textContent = note.title; $("pOrderNote").textContent = note.text; $("pOrder").classList.toggle("err", !!note.err); }
 }
@@ -122,7 +122,7 @@ $("pShare").addEventListener("click", async () => {
 
 /* ---------- the page ---------- */
 const api = {
-  // start a poster from a design (from Design or the shop); a given title is kept
+  // start a poster from a design (from Design or the gallery); a given title is kept
   load(d, { title } = {}) {
     ps.design = JSON.parse(JSON.stringify(d));
     ps.edited = {}; note = null;

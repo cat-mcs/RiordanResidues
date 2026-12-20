@@ -1,5 +1,5 @@
 """Release check for the site, in Chrome's and Safari's engines (Playwright): every page loads without errors, the
-shop draws its ten posters in shape order, moving between pages works, Design responds, and Buy sends the poster on
+the gallery draws its ten posters in shape order, moving between pages works, Design responds, and Buy sends the poster on
 screen to /api/checkout in a form the shop's own server code accepts, and a shared link opens its poster. Run: python3 scripts/check-site.py
 Needs: pip install playwright && python3 -m playwright install chromium webkit; and npm install (for the server check)."""
 import functools, http.server, json, socketserver, subprocess, sys, threading, urllib.parse
@@ -28,12 +28,13 @@ with sync_playwright() as p:
         pg.goto(SITE + "#shop"); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(7000)
         drawn = pg.evaluate("""[...document.querySelectorAll('#shopGrid canvas')].filter(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
             let n = 0; for (let i = 0; i < d.length; i += 4000) if (d[i] !== d[0]) n++; return n > 5; }).length""")
-        check(f"{engine}: shop draws its 10 posters", drawn == 10, f"{drawn} drawn")
+        check(f"{engine}: an old #shop link opens the gallery", pg.evaluate("[...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id)") == ["view-gallery"])
+        check(f"{engine}: the gallery draws its 10 posters", drawn == 10, f"{drawn} drawn")
         shapes = pg.evaluate("[...document.querySelectorAll('.card .cap strong')].map(e => e.textContent.split(' ').pop())")
         order = ["Mandala", "Quilt", "Square", "Tiles", "Diamond"]
         check(f"{engine}: light then dark, each in shape order", shapes == order * 2, str(shapes))
         for route, how in (("about", lambda: pg.click(".about-link")), ("design", lambda: pg.click('#tabs a[data-route="design"]')),
-                           ("poster", lambda: pg.click('#tabs a[data-route="poster"]')), ("shop", lambda: pg.click('#tabs a[data-route="shop"]'))):
+                           ("poster", lambda: pg.click('#tabs a[data-route="poster"]')), ("gallery", lambda: pg.click('#tabs a[data-route="gallery"]'))):
             how(); pg.wait_for_timeout(1800)
             check(f"{engine}: goes to {route}", pg.evaluate("[...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id)") == [f"view-{route}"])
         pg.click('#tabs a[data-route="design"]'); pg.wait_for_timeout(2000)
@@ -46,7 +47,7 @@ with sync_playwright() as p:
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"url": SITE.replace("index.html", "fake-checkout")}))
         pg.route("**/api/checkout", fake)
         pg.click("#toPoster"); pg.wait_for_timeout(2500)
-        check(f"{engine}: Buy shows the price ({price})", pg.inner_text("#pBuyLabel") == f"Buy · {price}", pg.inner_text("#pBuyLabel"))
+        check(f"{engine}: Order a print shows the price ({price})", pg.inner_text("#pBuyLabel") == f"Order a print · {price}", pg.inner_text("#pBuyLabel"))
         design = pg.evaluate("Poster.design()")
         with pg.expect_navigation(): pg.click("#pBuy")
         body = json.loads(sent[0]) if sent else {}

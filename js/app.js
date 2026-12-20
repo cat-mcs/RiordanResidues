@@ -1,4 +1,4 @@
-/* The site shell: the three pages (#shop, #design, #poster), the sliding tab indicator, and moving between pages.
+/* The site shell: the three pages (#gallery, #design, #poster), the sliding tab indicator, and moving between pages.
    Every move is the same, however you get there (a tab, a button, back or forward): the new page is drawn first, then
    glides in from the side it sits on in the tabs (see site.css); the page's other work waits until it has arrived.
    Each page has enter() (shown; may return a promise, resolved once drawn), settled() (arrived) and leave().
@@ -6,12 +6,12 @@
 (() => {
 "use strict";
 
-const ROUTES = ["shop", "design", "poster", "about"];
-const PAGES = { shop: () => window.Shop, design: () => window.Design, poster: () => window.Poster, about: () => window.About };
-const TITLES = { shop: "Riordan Residues", design: "Design studio · Riordan Residues", poster: "Poster · Riordan Residues", about: "About · Riordan Residues" };
+const ROUTES = ["gallery", "design", "poster", "about"];
+const PAGES = { gallery: () => window.Shop, design: () => window.Design, poster: () => window.Poster, about: () => window.About };
+const TITLES = { gallery: "Riordan Residues", design: "Design studio · Riordan Residues", poster: "Poster · Riordan Residues", about: "About · Riordan Residues" };
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tabs = document.getElementById("tabs"), ink = document.getElementById("tabInk");
-const routeFromHash = () => { const r = location.hash.slice(1); return ROUTES.includes(r) ? r : "shop"; };
+const routeFromHash = () => { const r = location.hash.slice(1); return ROUTES.includes(r) ? r : "gallery"; };   // old #shop links land here too
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let current = null;
 

@@ -320,8 +320,6 @@ canvas#art { display: block; max-width: 100%; border-radius: 6px; box-shadow: va
 .policies { display: grid; gap: 10px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
 .policies h2 { margin: 0 0 2px; }
 .policies b { color: var(--fg); font-weight: 600; }
-.support-note { margin: 0; color: var(--muted); }
-.support-note.err { color: var(--danger); }
 
 /* ---------- footer ---------- */
 .site-footer { border-top: 1px solid var(--line); padding-block: 22px calc(22px + env(safe-area-inset-bottom, 0px)); padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); text-align: center; }

@@ -516,8 +516,7 @@ const presetFormula = (p) => ({ g: p.g, f: p.f || "", bell: !p.f });
 // The one poster on sale: Gelato's 15 × 20 cm on semi-gloss paper. The page shows it and the server sells and prints it,
 // both from here. Print files are 300 dpi with Gelato's 4 mm bleed on every side; price is in whole units of currency.
 const SHOP = { product: "15 × 20 cm poster", paper: "semi-gloss paper", widthMm: 150, heightMm: 200, bleedMm: 4, dpi: 300,
-               price: 14, currency: "GBP", countries: ["IE", "GB"],
-               coffee: 3 };                         // About's "buy me a coffee" link
+               price: 14, currency: "GBP", countries: ["IE", "GB"] };
 
 /* ===================== saved settings ===================== */
 // A design: { preset, g, f, bell, layout, rows, sectors, m, palette: { bg, kind, colors, text, ... } }.

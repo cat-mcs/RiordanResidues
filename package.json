@@ -1,0 +1,13 @@
+{
+  "name": "riordan-residues",
+  "private": true,
+  "type": "module",
+  "description": "The Riordan Residues shop: a static site plus three Netlify functions that sell one poster through Stripe and have Gelato print it.",
+  "scripts": {
+    "test": "node --experimental-fetch server/test.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.53",
+    "stripe": "^16.12.0"
+  }
+}

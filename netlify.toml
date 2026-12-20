@@ -1,0 +1,14 @@
+# The static site is index.html, css and js (copied to dist when deployed, with index.html's {{NAME}}s filled in from
+# the environment variables of that name); netlify/functions are the shop's server.
+[build]
+  command = '''mkdir -p dist && cp -R index.html css js dist/ && perl -pi -e 's#\{\{(\w+)\}\}#$ENV{$1} // die "$1 is not set\n"#ge' dist/index.html'''
+  publish = "dist"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["@napi-rs/canvas"]
+  included_files = ["js/engine.js", "fonts/*.ttf"]
+
+# Not secrets: these appear in the code or on the site on purpose.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "GELATO_ORDER_TYPE,GELATO_PRODUCT_UID,OWNER_NAME,OWNER_EMAIL,OWNER_UNIVERSITY"

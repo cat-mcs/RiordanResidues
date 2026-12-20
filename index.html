@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Riordan Residues</title>
+<meta name="description" content="Number triangles reduced mod m, folded into patterns. Browse the posters or make your own in the design studio.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23122034'/%3E%3Cpath d='M16 6l9 16H7z' fill='none' stroke='%23FF8A1E' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M11.5 14h9L16 22z' fill='%235DACFF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Archivo:wdth,wght@112..118,800..900&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<script>
+// Last line of defence: if anything saved in this browser stops the site from starting, reload once as ?fresh, which
+// forgets the saved settings before anything reads them. The flag is in the address, not in storage (Safari can drop
+// a storage write made just before a reload), so a fault in the site itself can never make it reload forever.
+(() => {
+  const fresh = /[?&]fresh\b/.test(location.search);
+  if (fresh) try { for (const k of Object.keys(localStorage)) if (k.startsWith("rr-")) localStorage.removeItem(k); } catch (e) {}
+  addEventListener("error", () => { if (!window.rrStarted && !fresh) location.replace(location.pathname + "?fresh" + location.hash); });
+})();
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header-in">
+    <a class="brand" href="#shop" aria-label="Riordan Residues, shop">Riordan <em>Residues</em></a>
+    <nav class="tabs" id="tabs" aria-label="Pages">
+      <span class="tab-ink" id="tabInk" aria-hidden="true"></span>
+      <a href="#shop" data-route="shop">Shop</a>
+      <a href="#design" data-route="design">Design</a>
+      <a href="#poster" data-route="poster">Poster</a>
+    </nav>
+    <a class="about-link" href="#about" data-route="about">About</a>
+  </div>
+</header>
+
+<main class="views">
+
+  <!-- ===================== Shop ===================== -->
+  <section class="view" id="view-shop" aria-labelledby="shopTitle">
+    <h1 id="shopTitle">Shop</h1>
+    <div class="filters" id="filters" role="group" aria-label="Filter posters">
+      <span class="filter-ink" id="filterInk" aria-hidden="true"></span>
+      <button type="button" data-filter="all" id="filter-all" aria-pressed="true">All</button>
+      <button type="button" data-filter="light" id="filter-light" aria-pressed="false">Light</button>
+      <button type="button" data-filter="dark" id="filter-dark" aria-pressed="false">Dark</button>
+    </div>
+    <div class="grid" id="shopGrid"></div>
+  </section>
+
+  <!-- ===================== Design ===================== -->
+  <section class="view design" id="view-design" aria-labelledby="designTitle" hidden>
+    <h1 id="designTitle">Design studio</h1>
+    <div class="work">
+      <aside class="rail" aria-label="Design controls">
+        <section class="group">
+          <div class="eyebrow">Pattern</div>
+          <div class="cards" id="patternCards" role="group" aria-label="Patterns"></div>
+          <select id="preset" class="in" aria-label="More patterns"></select>
+        </section>
+
+        <section class="group">
+          <div class="eyebrow">Shape</div>
+          <div class="seg" id="layouts" role="group" aria-label="Shape">
+            <button type="button" data-layout="mandala" id="lay-mandala"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.3"/><path d="M1.7 8h12.6M4.85 2.55l6.3 10.9M11.15 2.55l-6.3 10.9"/></svg>Mandala</button>
+            <button type="button" data-layout="quilt" id="lay-quilt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M2.5 2.5l11 11M13.5 2.5l-11 11"/></svg>Quilt</button>
+            <button type="button" data-layout="square" id="lay-square"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M2.5 2.5l11 11"/></svg>Square</button>
+            <button type="button" data-layout="tiles" id="lay-tiles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M1.5 5L5 1.5 8.5 5 5 8.5zM7.5 5L11 1.5 14.5 5 11 8.5zM1.5 11L5 7.5 8.5 11 5 14.5zM7.5 11L11 7.5 14.5 11 11 14.5z"/></svg>Tiles</button>
+            <button type="button" data-layout="diamond" id="lay-diamond"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.5L14.5 8 8 14.5 1.5 8z"/></svg>Diamond</button>
+            <button type="button" data-layout="triangle" id="lay-triangle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 2.5v11h11z"/></svg>Triangle</button>
+          </div>
+          <div class="modes three" id="detail" role="group" aria-label="Detail">
+            <button type="button" data-detail="bold" id="detail-bold">Bold</button>
+            <button type="button" data-detail="balanced" id="detail-balanced">Balanced</button>
+            <button type="button" data-detail="fine" id="detail-fine">Fine</button>
+          </div>
+          <div class="row">
+            <div class="row-head"><label for="rowsnum">Rows</label><input type="number" class="num" id="rowsnum" min="8" max="512" step="1" inputmode="numeric"></div>
+            <input type="range" id="rows" min="8" max="512" step="1" aria-label="Rows">
+          </div>
+          <div class="row" id="wedgesrow">
+            <div class="row-head"><label for="wedgesnum">Wedges</label><input type="number" class="num" id="wedgesnum" min="4" max="24" step="2" inputmode="numeric"></div>
+            <input type="range" id="sectors" min="2" max="12" step="1" aria-label="Wedges">
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="eyebrow">Colour</div>
+          <div class="swatches" id="palettes" role="group" aria-label="Colours"></div>
+        </section>
+
+        <section class="group">
+          <div class="tri-head">
+            <div class="eyebrow">Triangle</div>
+            <div class="modes small" id="triView" role="group" aria-label="Show the triangle as">
+              <button type="button" data-view="numbers" id="tv-numbers">Numbers</button>
+              <button type="button" data-view="residues" id="tv-residues">Mod <span id="tvMod">2</span></button>
+            </div>
+          </div>
+          <div class="tri" id="tri" role="img" aria-label="The first rows of the triangle"></div>
+          <p class="help tri-note" id="triNote"></p>
+        </section>
+
+        <details class="advanced" id="advanced">
+          <summary>Advanced</summary>
+          <div class="adv">
+            <section class="agroup">
+              <div class="eyebrow">Formula</div>
+              <p class="help">Column <i>k</i> is <code>g·fᵏ</code>.</p>
+              <div class="pair"><span class="sym">g</span><input id="g" class="in" spellcheck="false" autocomplete="off" maxlength="200" aria-label="g(z)"></div>
+              <div class="pair"><span class="sym">f</span><input id="f" class="in" spellcheck="false" autocomplete="off" maxlength="200" aria-label="f(z)"></div>
+              <label class="check"><input type="checkbox" id="bell"> Bell, <span class="mono">f = z·g</span></label>
+              <div class="coeffs" id="coeffs"></div>
+              <div class="status" id="status" role="status" aria-live="polite"></div>
+              <p class="help">Use <code>z</code>, <code>+ − * / ^</code> and <code>√( )</code>.</p>
+            </section>
+          </div>
+        </details>
+      </aside>
+
+      <section class="stage" aria-label="Pattern preview">
+        <div class="stage-actions">
+          <div class="history">
+            <button type="button" class="tbtn small" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3L2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg></button>
+            <button type="button" class="tbtn small" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3l3 3-3 3"/><path d="M13.5 6h-7a4 4 0 0 0 0 8H9"/></svg></button>
+            <button type="button" class="link" id="reset">Reset</button>
+          </div>
+          <button type="button" class="btn primary" id="toPoster">Poster<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </div>
+        <div class="frame" id="frame"><canvas id="art" width="800" height="800" aria-label="The pattern for the current variation"></canvas></div>
+        <div class="variations">
+          <div class="var-head">
+            <label class="mod"><span>mod</span><input id="modnum" class="modin" type="number" min="2" max="51" step="1" inputmode="numeric" aria-label="Modulus" title="Type any modulus from 2 to 51"></label>
+            <button class="tbtn small play" id="play" type="button" aria-label="Play through the variations"><svg viewBox="0 0 16 16" fill="currentColor" id="playicon"><path d="M4 2.5l10 5.5-10 5.5z"/></svg></button>
+            <div class="modes small speed" id="speed" role="group" aria-label="Play speed">
+              <button type="button" data-fps="1" id="fps-slow">1 / s</button>
+              <button type="button" data-fps="2.5" id="fps-fast">2.5 / s</button>
+            </div>
+          </div>
+          <div class="var-strip" id="variations" role="group" aria-label="Variations"></div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== Poster ===================== -->
+  <section class="view" id="view-poster" aria-labelledby="posterTitle" hidden>
+    <h1 id="posterTitle">Poster</h1>
+    <div class="poster-grid">
+      <div class="wall">
+        <div class="poster-frame" id="posterFrame">
+          <canvas id="posterCanvas" width="600" height="800" aria-label="Poster preview"></canvas>
+          <div class="poster-busy" id="posterBusy" hidden><span></span></div>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Poster settings">
+        <section class="pgroup">
+          <div class="row">
+            <div class="row-head"><label for="pTitle">Name</label><label class="check"><input type="checkbox" id="pShowTitle" aria-label="Show the name on the poster"></label></div>
+            <input id="pTitle" class="in text" autocomplete="off" maxlength="40">
+          </div>
+          <div class="row">
+            <div class="row-head"><label for="pSub">Description</label><label class="check"><input type="checkbox" id="pShowSub" aria-label="Show the description on the poster"></label></div>
+            <input id="pSub" class="in text" autocomplete="off" maxlength="60">
+          </div>
+          <div class="row-head"><span class="lab">Maths</span><label class="check"><input type="checkbox" id="pMaths" aria-label="Show the maths on the poster"></label></div>
+          <button type="button" class="link" id="pResetWords" hidden>Reset words</button>
+          <a class="btn accent wide" href="#design" id="pEdit"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3.5l2 2M3 13l.6-2.6L11 3a1.4 1.4 0 0 1 2 2l-7.4 7.4z"/></svg>Edit design</a>
+        </section>
+
+        <div class="checkout">
+          <p class="product" id="pProduct"></p>
+          <button type="button" class="btn primary wide" id="pBuy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2.5h2l1.6 7.6h7l1.4-5.6H4.6"/><circle cx="6.3" cy="13" r="1"/><circle cx="12" cy="13" r="1"/></svg><span id="pBuyLabel">Buy</span></button>
+          <div class="order" id="pOrder" role="status" hidden>
+            <p class="order-title" id="pOrderTitle"></p>
+            <p id="pOrderNote"></p>
+          </div>
+          <p class="status" id="pStatus" role="status" aria-live="polite"></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== About ===================== -->
+  <section class="view about" id="view-about" aria-labelledby="aboutTitle" hidden>
+    <h1 id="aboutTitle">About</h1>
+    <div class="prose">
+      <p class="lead">I am {{OWNER_NAME}}, a PhD student in mathematics at {{OWNER_UNIVERSITY}}. My research focuses on <a href="https://en.wikipedia.org/wiki/Riordan_array" target="_blank" rel="noopener">Riordan arrays</a>: infinite lower-triangular matrices defined by two formal power series
+        <span class="nowrap">(<i>g</i>, <i>f </i>&#8202;)</span>. The classic example is Pascal's
+        triangle, whose entry in row <i>n</i>, column <i>k</i> is
+        the binomial coefficient <span class="nowrap">“<i>n</i> choose <i>k </i>&#8202;”</span>: the number of ways to choose
+        <i>k</i> objects from a set of <i>n</i>.</p>
+
+      <figure class="pascal" id="pascalFigure" aria-label="Pascal's triangle and its remainders mod 2">
+        <div class="step"><span class="step-label">Pascal's triangle</span><div class="mini-tri" id="pascalNumbers"></div></div>
+        <div class="step"><span class="step-label">Pascal's triangle mod 2</span><div class="mini-tri" id="pascalMod"></div></div>
+        <div class="step"><span class="step-label">Sierpiński's triangle, 64 rows</span><canvas id="pascalCanvas" width="256" height="256"></canvas></div>
+      </figure>
+
+      <p>Reducing an array mod <i>m</i> replaces each entry with its remainder, or residue, when divided by
+        <i>m</i>. Give each residue its own colour and patterns emerge. Pascal's triangle mod 2, for instance,
+        becomes Sierpiński's triangle. This website lets you explore such patterns
+        and order your favourite as a <a href="#poster">poster</a>. The <a href="#shop">shop</a> has some of my own designs. Not after a poster? You can always
+        <a href="#about" id="coffee">buy me a coffee</a>.</p>
+      <p class="support-note" id="supportNote" role="status" hidden></p>
+
+      <div class="reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li>L. W. Shapiro et al., <a href="https://doi.org/10.1016/0166-218X(91)90088-E" target="_blank" rel="noopener"><i>The Riordan Group</i></a>,
+            Discrete Applied Mathematics (1991).</li>
+          <li>P. Barry, <a href="https://logicpress.ie/978-1-326-85523-9/index.html" target="_blank" rel="noopener"><i>Riordan Arrays: A Primer</i></a>,
+            Logic Press (2016).</li>
+          <li>L. W. Shapiro et al., <a href="https://doi.org/10.1007/978-3-030-94151-2" target="_blank" rel="noopener"><i>The Riordan Group and Applications</i></a>,
+            Springer (2022).</li>
+          <li>M. Nocentini, <a href="https://github.com/massimo-nocentini/master-thesis" target="_blank" rel="noopener"><i>Patterns in Riordan Arrays</i></a>,
+            University of Florence (2015).</li>
+          <li>S. Wolfram, <a href="https://www.wolframscience.com/nks/" target="_blank" rel="noopener"><i>A New Kind of Science</i></a>,
+            Wolfram Media (2002).</li>
+        </ul>
+      </div>
+
+      <div class="policies">
+        <h2>Orders</h2>
+        <p>Every poster is printed to order by <a href="https://www.gelato.com" target="_blank" rel="noopener">Gelato</a>,
+          with free delivery within the UK and Ireland. Your details are used only to fulfil your order.
+          <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a> processes your payment, and Gelato
+          receives your name, address and contact details for delivery.</p>
+        <p>If your poster arrives damaged, misprinted or faulty, email a photo to
+          <a href="mailto:{{OWNER_EMAIL}}">{{OWNER_EMAIL}}</a> within 30 days of delivery and
+          you will get a free replacement or a refund, whichever you prefer. Because posters are made to order, they cannot be returned for a
+          change of mind (this does not affect your statutory rights). Please double-check your address at checkout: a
+          poster sent to an address entered incorrectly cannot be replaced for free.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Every cell shows an entry of a Riordan array, reduced mod <i>m</i>.</p>
+</footer>
+
+<script src="js/engine.js"></script>
+<script src="js/design.js"></script>
+<script src="js/poster.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/about.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
